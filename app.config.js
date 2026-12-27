@@ -27,6 +27,7 @@ export default ({ config }) => ({
     'expo-router',
     '@sentry/react-native',
     'expo-background-task',
+    'expo-secure-store',
     [
       'expo-splash-screen',
       {

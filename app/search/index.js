@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { COLORS, FONT, icons, images, SIZES } from '../../constants';
 import styles from '../../styles/search.js';
-import { StudioCard } from '../../components';
+import { SettingsButton, StudioCard } from '../../components';
 
 const Search = () => {
     const router = useRouter()
@@ -49,6 +49,7 @@ const Search = () => {
                     headerTitle: "Studio suchen",
                     headerTitleStyle: { fontFamily: FONT.bold, fontSize: SIZES.large, color: COLORS.white },
                     headerTintColor: COLORS.white,
+                    headerRight: () => <SettingsButton />,
                 }}
             />
             <View style={styles.container}>

@@ -1,13 +1,14 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import { View, RefreshControl, Text, ActivityIndicator, ScrollView } from 'react-native';
-import { Stack, useRouter, Redirect } from 'expo-router';
+import { Stack, useRouter, useFocusEffect, Redirect } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { CapacityGraphs, ChangeStudio } from "../components";
+import { CapacityGraphs, ChangeStudio, SettingsButton } from "../components";
 import { COLORS, FONT, icons, images, SIZES } from '../constants';
 import { getCurrentPercentage, isValidCapacityData } from '../utils/capacity';
+import { api, isUnauthorized } from '../utils/api';
 
 import { registerWidgetTaskHandler } from 'react-native-android-widget';
 import { widgetTaskHandler } from '../widgets/widget-task-handler';
@@ -108,15 +109,18 @@ const Home = () => {
     const [error, setError] = useState(null);
     // Pull to refresh indicator
     const [refreshing, setRefreshing] = useState(false);
+    // Set if the last request failed because of a missing or wrong API key
+    const unauthorized = useRef(false);
 
     // call the api for capacity values
     const fetchData = async () => {
         setError(null);
         setIsLoading(true);
+        unauthorized.current = false;
         const params = {magiclineId: Number(studioMagiclineId)};
     
         try {
-            await axios.get('https://fitx.schmuck.home64.de/api/capacity', {responseType: 'json', params: params, timeout: 10000})
+            await api.get('/capacity', {params: params})
             .then(res => {
                 if (!isValidCapacityData(res.data)) {
                     throw new Error('Ungültige Auslastungsdaten vom Server erhalten.');
@@ -126,6 +130,7 @@ const Home = () => {
                 setRefreshing(false);
             });
         } catch (error) {
+            unauthorized.current = isUnauthorized(error);
             setError(error);
         } finally {
             setIsLoading(false);
@@ -146,6 +151,13 @@ const Home = () => {
         }
     }, []);
 
+    // Try again when returning from the settings, where the API key may have been changed
+    useFocusEffect(useCallback(() => {
+        if (unauthorized.current) {
+            setRefreshing(true);
+        }
+    }, []));
+
     // Pull to refresh
     const onRefresh = useCallback( async () => {
         setRefreshing(true);
@@ -161,7 +173,8 @@ const Home = () => {
                 options={{
                     headerStyle: { backgroundColor: COLORS.dark },
                     headerTitle: studioName,
-                    headerTitleStyle: { fontFamily: FONT.bold, fontSize: SIZES.large, color: COLORS.white }
+                    headerTitleStyle: { fontFamily: FONT.bold, fontSize: SIZES.large, color: COLORS.white },
+                    headerRight: () => <SettingsButton />,
                 }}
             />
             <StatusBar style="light" />
@@ -171,7 +184,7 @@ const Home = () => {
             }>
                 <Text style={{ fontFamily: FONT.bold, fontSize: SIZES.medium, color: COLORS.white, paddingLeft: SIZES.large, paddingTop: SIZES.medium }}>Auslastung</Text>
                 { error ? (
-                    <Text style={{color: 'red'}}>{error.message}</Text>
+                    <Text style={{color: 'red'}}>{isUnauthorized(error) ? 'Der API-Schlüssel fehlt oder ist falsch. Bitte prüfe ihn in den Einstellungen.' : error.message}</Text>
                 ) : isLoading || refreshing || (data.length === undefined) ?  (
                     <ActivityIndicator size="large" color={COLORS.grayedOut} />
                 ) : (
