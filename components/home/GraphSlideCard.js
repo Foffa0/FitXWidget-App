@@ -7,6 +7,7 @@ import axios from "axios";
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { requestWidgetUpdate } from 'react-native-android-widget';
 import { StudioInfoWidget } from '../../widgets/studioInfoWidget';
+import { isSlotMeasured } from '../../utils/capacity';
 
 const { height, width } = Dimensions.get('window');
 
@@ -41,23 +42,13 @@ const GraphSlideCard = (itemData) => {
     const todayTemp = new Date().toLocaleString("sv-SE", {timeZone: "Europe/Berlin"}).replaceAll(".", '-').replace(", ", "");
     const today = new Date(todayTemp);
 
-    // subtract 15, because the time in the itemData is a range and the capacity for that time is fetched in the middle of this time period
-    let minutes;
-    if ((today.getMinutes() - 15) < 0)
-    {
-        minutes = ('0' + today.getMinutes()).slice(-2);
-    } else {
-        minutes = today.getMinutes() - 15;
-    }
-
-
     const fetchData = async () => {
         setIsLoading(true);
             let todayValuesTemp = [];
             // go through the recieved dataset and prepare it for the Linegraph
             for (let i = 0; i < itemData.itemData.data.length; i++) {
                 if(itemData.itemData.data[i].capacities.length === 0) {
-                    if (!(`${("0" + today.getHours()).slice(-2)}:${minutes}:00` < itemData.itemData.data[i].start ))
+                    if (isSlotMeasured(itemData.itemData.data[i].start, today))
                     {
                         todayValuesTemp.push({value: 0})
                     }                
@@ -65,7 +56,7 @@ const GraphSlideCard = (itemData) => {
                     setDataMissing(true);
                     
                 } else {
-                    if (!(`${("0" + today.getHours()).slice(-2)}:${minutes}:00` < itemData.itemData.data[i].start) )
+                    if (isSlotMeasured(itemData.itemData.data[i].start, today))
                     {
                         todayValuesTemp.push({value: itemData.itemData.data[i].capacities.slice(-1)[0]});
                     } 
