@@ -19,9 +19,13 @@ const Search = () => {
         setIsLoading(true);
     
         try {
-            await axios.get('https://mein.fitx.de/sponsorship/v1/public/studios/forwhitelabelportal', {responseType: 'json', timeout: 5000, headers: {"x-tenant": "fitx"}})
+            await axios.get('https://mein.fitx.de/nox/public/v1/studios', {responseType: 'json', timeout: 5000, headers: {"x-tenant": "fitx"}})
             .then(res => {
-                setData(res.data); 
+                // Removed endpoints answer with an HTML page and status 200 instead of an error
+                if (!Array.isArray(res.data)) {
+                    throw new Error('Unerwartete Antwort vom Server');
+                }
+                setData(res.data.map(({ id, name }) => ({ id, name, magiclineId: id })));
             });
             setIsLoading(false);
         } catch (error) {
@@ -54,7 +58,7 @@ const Search = () => {
                 ) : error ? (
                     <Text style={styles.errorText}>Fehler beim laden der Studios! {error.message}</Text>
                 ) : (
-                    <FlatList data={data.content} style={styles.flatlist} renderItem={({ item }) => {
+                    <FlatList data={data} style={styles.flatlist} renderItem={({ item }) => {
                         if (input === '') {
                             return <StudioCard item={item} />;
                         }
