@@ -1,9 +1,9 @@
-import { View, Text, Dimensions, Pressable, Image } from "react-native";
+import { Alert, View, Text, Dimensions, Pressable, Image } from "react-native";
 import { COLORS, icons } from "../../constants";
 import { AntDesign } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
-import axios from "axios";
+import { registerStudio } from '../../utils/api';
 
 import styles from '../../styles/search.js';
 
@@ -19,15 +19,11 @@ const storeData = async (key, value) => {
     
 };
 
-const sendData = (name, magiclineId) => {
-    try {
-        const params = new URLSearchParams();
-        params.append('name', name);
-        params.append('magiclineId', magiclineId);
-        axios.post('https://fitx.schmuck.home64.de/api/studios', params);
-    } catch (error) {
-        alert(`Error sending request: ${error}`);
-    } 
+const sendData = async (name, magiclineId) => {
+    const errorMessage = await registerStudio(name, magiclineId);
+    if (errorMessage) {
+        Alert.alert('Studio konnte nicht hinzugefügt werden', errorMessage);
+    }
 }
 const StudioCard = (item) => {
     const router = useRouter();
