@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CapacityGraphs, ChangeStudio } from "../components";
 import { COLORS, FONT, icons, images, SIZES } from '../constants';
+import { getCurrentPercentage, isValidCapacityData } from '../utils/capacity';
 
 import { registerWidgetTaskHandler } from 'react-native-android-widget';
 import { widgetTaskHandler } from '../widgets/widget-task-handler';
@@ -35,13 +36,7 @@ TaskManager.defineTask(BACKGROUND_FETCH_TASK, async () => {
                 return BackgroundTask.BackgroundTaskResult.Failed;
     }
 
-        let percentage = "---";
-    data.items.forEach(item => {
-        if (item.isCurrent)
-        {
-          percentage = item.percentage;
-        }
-      });
+    const percentage = getCurrentPercentage(data);
       requestWidgetUpdate({
         widgetName: 'studioWidget',
         renderWidget: () => <StudioInfoWidget title={name} capacity={String(percentage) + '%'} />,
@@ -123,6 +118,9 @@ const Home = () => {
         try {
             await axios.get('https://fitx.schmuck.home64.de/api/capacity', {responseType: 'json', params: params, timeout: 10000})
             .then(res => {
+                if (!isValidCapacityData(res.data)) {
+                    throw new Error('Ungültige Auslastungsdaten vom Server erhalten.');
+                }
                 setData(res.data); 
                 setIsLoading(false);
                 setRefreshing(false);

@@ -2,6 +2,7 @@ import React from 'react';
 import { StudioInfoWidget } from './studioInfoWidget';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
+import { getCurrentPercentage } from '../utils/capacity';
 
 
 const nameToWidget = {
@@ -34,26 +35,14 @@ export async function widgetTaskHandler(props) {
     case 'WIDGET_ADDED':
       const name = await AsyncStorage.getItem('fitx-name');
       capacity = await getCapacity();
-      percentage = "---";
-      capacity.items.forEach(item => {
-        if (item.isCurrent)
-        {
-          percentage = item.percentage;
-        }
-      });
+      percentage = getCurrentPercentage(capacity);
       props.renderWidget(<StudioInfoWidget title={name} capacity={String(percentage) + '%'} />);
       break;
 
     case 'WIDGET_UPDATE':
     case 'WIDGET_RESIZED':
       capacity = await getCapacity();
-      percentage = "---";
-      capacity.items.forEach(item => {
-        if (item.isCurrent)
-        {
-          percentage = item.percentage;
-        }
-      });
+      percentage = getCurrentPercentage(capacity);
       props.renderWidget(<StudioInfoWidget title={await AsyncStorage.getItem('fitx-name')} capacity={String(percentage) + '%'} />);
       break;
 
@@ -63,13 +52,7 @@ export async function widgetTaskHandler(props) {
 
     case 'WIDGET_CLICK':
       capacity = await getCapacity();
-      percentage = "---";
-      capacity.items.forEach(item => {
-        if (item.isCurrent)
-        {
-          percentage = item.percentage;
-        }
-      });
+      percentage = getCurrentPercentage(capacity);
       props.renderWidget(<StudioInfoWidget title={await AsyncStorage.getItem('fitx-name')} capacity={String(percentage) + '%'} />);
       break;
 
