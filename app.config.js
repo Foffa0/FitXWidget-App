@@ -27,6 +27,16 @@ export default ({ config }) => ({
     'expo-router',
     '@sentry/react-native',
     'expo-background-task',
+    [
+      'expo-splash-screen',
+      {
+        image: './assets/images/logo.png',
+        imageWidth: 200,
+        resizeMode: 'contain',
+        backgroundColor: '#000000',
+      },
+    ],
     ['react-native-android-widget', widgetConfig],
+    './plugins/withWindowsLongPaths',
   ],
 });
