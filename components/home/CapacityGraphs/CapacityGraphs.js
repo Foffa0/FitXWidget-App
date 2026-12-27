@@ -8,7 +8,7 @@ import Animated, {
     useAnimatedStyle,
     useSharedValue,
 } from "react-native-reanimated";
-import Carousel from 'react-native-reanimated-carousel';
+import { Carousel } from 'react-native-reanimated-carousel';
 
 import styles from "./CapacityGraphs.style"
 import { COLORS } from "../../../constants";
@@ -33,19 +33,15 @@ const CapacityGraphs = (data) => {
                         defaultIndex={today.getDay()}
                         loop
                         data={entries}
-                        width={width-50}
-                        height={width-100}
                         renderItem={({ item }) => (
                             <GraphSlideCard
                                 itemData={item}
                             />
                         )}
                         onSnapToItem={(index) => setActiveSlide(index)}
-                        snapEnabled={true}
-                        onProgressChange={(_, absoluteProgress) =>
-                            (progressValue.value = absoluteProgress)
-                        }
-                        style={styles.carousel}
+                        snapMode="page"
+                        progress={progressValue}
+                        style={[styles.carousel, { width: width-50, height: width-100 }]}
                     />
                 )
             }
@@ -79,10 +75,12 @@ const PaginationItem = (props) => {
     const width = 10;
 
     const animStyle = useAnimatedStyle(() => {
+        // The carousel's progress is unbounded when looping, so wrap it into [0, length)
+        const progress = ((animValue.value % length) + length) % length;
         let inputRange = [index - 1, index, index + 1];
         let outputRange = [-width, 0, width];
 
-        if (index === 0 && animValue?.value > length - 1) {
+        if (index === 0 && progress > length - 1) {
             inputRange = [length - 1, length, length + 1];
             outputRange = [-width, 0, width];
         }
@@ -91,7 +89,7 @@ const PaginationItem = (props) => {
             transform: [
                 {
                     translateX: interpolate(
-                        animValue?.value,
+                        progress,
                         inputRange,
                         outputRange,
                         Extrapolation.CLAMP,
